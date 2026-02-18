@@ -1,49 +1,135 @@
+import { View, Text, Image, StyleSheet } from "react-native";
+import Svg, { Circle, Text as SvgText } from "react-native-svg";
 import { formatTime, formatPrice } from "../utils/format";
 
 export default function ActiveCard({ item }) {
   const progress = 1 - item.timeLeft / 86400;
   const r = 26;
   const circ = 2 * Math.PI * r;
+  const offset = circ * (1 - progress);
   const initials = (item.brand || item.title || "?").slice(0, 2).toUpperCase();
 
   return (
-    <div style={{ background: "#16162a", borderRadius: 20, border: "1px solid rgba(99,102,241,0.16)", overflow: "hidden" }}>
+    <View style={styles.card}>
       {/* Timer header */}
-      <div style={{ background: "rgba(99,102,241,0.07)", padding: "11px 16px", borderBottom: "1px solid rgba(99,102,241,0.1)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <p style={{ color: "#a5b4fc", fontSize: 12, fontWeight: 600, margin: 0, lineHeight: 1.4 }}>
-          Om <strong style={{ color: "#c7d2fe" }}>{formatTime(item.timeLeft)}</strong> har du sparat{" "}
-          <strong style={{ color: "#c7d2fe" }}>{formatPrice(item.price)}</strong>
-        </p>
-        <svg width="60" height="60" viewBox="0 0 60 60" style={{ flexShrink: 0 }}>
-          <circle cx="30" cy="30" r={r} fill="none" stroke="rgba(99,102,241,0.1)" strokeWidth="4"/>
-          <circle
-            cx="30" cy="30" r={r} fill="none" stroke="#6366f1" strokeWidth="4"
-            strokeDasharray={circ}
-            strokeDashoffset={circ * (1 - progress)}
+      <View style={styles.timerRow}>
+        <Text style={styles.timerText}>
+          Om{" "}
+          <Text style={styles.timerBold}>{formatTime(item.timeLeft)}</Text>
+          {" "}har du sparat{" "}
+          <Text style={styles.timerBold}>{formatPrice(item.price)}</Text>
+        </Text>
+        <Svg width={60} height={60}>
+          <Circle cx={30} cy={30} r={r} fill="none" stroke="rgba(99,102,241,0.1)" strokeWidth={4} />
+          <Circle
+            cx={30} cy={30} r={r} fill="none" stroke="#6366f1" strokeWidth={4}
+            strokeDasharray={`${circ} ${circ}`}
+            strokeDashoffset={offset}
             strokeLinecap="round"
-            transform="rotate(-90 30 30)"
-            style={{ transition: "stroke-dashoffset 1s linear" }}
+            rotation="-90"
+            origin="30, 30"
           />
-          <text x="30" y="34" textAnchor="middle" fill="#a5b4fc" fontSize="10" fontWeight="700">
+          <SvgText x="30" y="34" textAnchor="middle" fill="#a5b4fc" fontSize="10" fontWeight="700">
             {Math.round(progress * 100)}%
-          </text>
-        </svg>
-      </div>
+          </SvgText>
+        </Svg>
+      </View>
 
       {/* Product info */}
-      <div style={{ display: "flex", gap: 14, padding: 16, alignItems: "center" }}>
-        <div style={{ width: 64, height: 64, borderRadius: 12, background: "#1a1a2e", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          {item.image
-            ? <img src={item.image} alt={item.title} style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { e.target.style.display = "none"; }} />
-            : <span style={{ color: "#2a2a40", fontSize: 18, fontWeight: 800, fontFamily: "'Syne', sans-serif" }}>{initials}</span>
-          }
-        </div>
-        <div>
-          <p style={{ color: "#555", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 0.5, margin: "0 0 3px" }}>{item.brand}</p>
-          <p style={{ color: "#dde", fontSize: 15, fontWeight: 600, margin: "0 0 6px" }}>{item.title}</p>
-          <p style={{ color: "#6366f1", fontSize: 18, fontWeight: 800, margin: 0, fontFamily: "'Syne', sans-serif" }}>{formatPrice(item.price)}</p>
-        </div>
-      </div>
-    </div>
+      <View style={styles.productRow}>
+        <View style={styles.imageContainer}>
+          {item.image ? (
+            <Image source={{ uri: item.image }} style={styles.image} />
+          ) : (
+            <Text style={styles.initials}>{initials}</Text>
+          )}
+        </View>
+        <View style={styles.details}>
+          <Text style={styles.brand}>{item.brand}</Text>
+          <Text style={styles.title}>{item.title}</Text>
+          <Text style={styles.price}>{formatPrice(item.price)}</Text>
+        </View>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: "#16162a",
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(99,102,241,0.16)",
+    overflow: "hidden",
+    marginBottom: 4,
+  },
+  timerRow: {
+    backgroundColor: "rgba(99,102,241,0.07)",
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(99,102,241,0.1)",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+  },
+  timerText: {
+    color: "#a5b4fc",
+    fontSize: 12,
+    fontWeight: "600",
+    flex: 1,
+    lineHeight: 18,
+  },
+  timerBold: {
+    color: "#c7d2fe",
+    fontWeight: "700",
+  },
+  productRow: {
+    flexDirection: "row",
+    padding: 16,
+    alignItems: "center",
+    gap: 14,
+  },
+  imageContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#1a1a2e",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  initials: {
+    color: "#2a2a40",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  details: {
+    flex: 1,
+  },
+  brand: {
+    color: "#555",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+    marginBottom: 3,
+  },
+  title: {
+    color: "#dde",
+    fontSize: 15,
+    fontWeight: "600",
+    marginBottom: 6,
+  },
+  price: {
+    color: "#6366f1",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+});
