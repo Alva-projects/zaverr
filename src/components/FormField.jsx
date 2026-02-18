@@ -1,18 +1,51 @@
-export default function FormField({ label, value, onChange, placeholder, type = "text" }) {
+import { useState } from "react";
+import { View, Text, TextInput, StyleSheet } from "react-native";
+
+export default function FormField({ label, value, onChange, placeholder, keyboardType = "default" }) {
+  const [focused, setFocused] = useState(false);
+
   return (
-    <div style={{ marginBottom: 13 }}>
-      <label style={{ color: "#555", fontSize: 11, fontWeight: 700, letterSpacing: 0.8, textTransform: "uppercase", display: "block", marginBottom: 6 }}>
-        {label}
-      </label>
-      <input
-        type={type}
+    <View style={styles.wrapper}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChangeText={onChange}
         placeholder={placeholder}
-        style={{ width: "100%", background: "#16162a", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 13, padding: "11px 14px", color: "#e0e0ff", fontSize: 14, outline: "none", fontFamily: "'DM Sans', sans-serif", boxSizing: "border-box", transition: "border-color 0.2s" }}
-        onFocus={(e) => (e.target.style.borderColor = "rgba(99,102,241,0.45)")}
-        onBlur={(e)  => (e.target.style.borderColor = "rgba(255,255,255,0.07)")}
+        placeholderTextColor="#333"
+        keyboardType={keyboardType}
+        autoCapitalize="none"
+        autoCorrect={false}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={[styles.input, focused && styles.inputFocused]}
       />
-    </div>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  wrapper: {
+    marginBottom: 13,
+  },
+  label: {
+    color: "#555",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: "#16162a",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.07)",
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    color: "#e0e0ff",
+    fontSize: 14,
+  },
+  inputFocused: {
+    borderColor: "rgba(99,102,241,0.45)",
+  },
+});
