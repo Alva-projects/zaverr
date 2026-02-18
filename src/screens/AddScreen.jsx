@@ -1,10 +1,16 @@
 import { useState } from "react";
+import {
+  View, Text, TextInput, TouchableOpacity, ScrollView,
+  Image, ActivityIndicator, StyleSheet, KeyboardAvoidingView, Platform,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fetchProductFromUrl } from "../api/fetchProduct";
 import FormField from "../components/FormField";
 
 const S = { IDLE: "idle", LOADING: "loading", SUCCESS: "success", FALLBACK: "fallback" };
 
 export default function AddScreen({ onSave, onBack }) {
+  const insets = useSafeAreaInsets();
   const [url, setUrl]               = useState("");
   const [state, setState]           = useState(S.IDLE);
   const [notice, setNotice]         = useState("");
@@ -53,110 +59,264 @@ export default function AddScreen({ onSave, onBack }) {
   };
 
   return (
-    <div style={{ flex: 1, display: "flex", flexDirection: "column", overflowY: "auto", padding: "24px 24px 32px" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 26 }}>
-        <button onClick={onBack} style={{ background: "rgba(255,255,255,0.05)", border: "none", borderRadius: 12, width: 36, height: 36, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#fff", fontSize: 20 }}>
-          ‹
-        </button>
-        <span style={{ fontFamily: "'Syne', sans-serif", fontSize: 22, fontWeight: 800, color: "#fff" }}>Lägg till vara</span>
-      </div>
-
-      {/* URL input */}
-      <label style={{ color: "#555", fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", display: "block", marginBottom: 8 }}>Produktlänk</label>
-      <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
-        <input
-          type="url"
-          value={url}
-          onChange={(e) => { setUrl(e.target.value); if (state !== S.IDLE) { setState(S.IDLE); setShowManual(false); } }}
-          placeholder="https://www.shop.se/produkt..."
-          style={{ flex: 1, background: "#16162a", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: "12px 14px", color: "#e0e0ff", fontSize: 14, outline: "none", fontFamily: "'DM Sans', sans-serif" }}
-        />
-        <button
-          onClick={handleFetch}
-          disabled={!url.trim() || state === S.LOADING}
-          style={{ background: "#6366f1", border: "none", borderRadius: 14, padding: "12px 16px", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer", opacity: (!url.trim() || state === S.LOADING) ? 0.4 : 1, transition: "opacity 0.2s" }}
-        >
-          {state === S.LOADING ? "..." : "Hämta"}
-        </button>
-      </div>
-
-      {/* Loading */}
-      {state === S.LOADING && (
-        <div style={{ textAlign: "center", padding: "28px 0" }}>
-          <div style={{ width: 34, height: 34, border: "3px solid rgba(99,102,241,0.12)", borderTop: "3px solid #6366f1", borderRadius: "50%", margin: "0 auto 12px", animation: "spin 0.8s linear infinite" }}/>
-          <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-          <p style={{ color: "#555", fontSize: 13 }}>Analyserar länken via AI...</p>
-        </div>
-      )}
-
-      {/* Success banner */}
-      {state === S.SUCCESS && (
-        <div style={{ background: "rgba(74,222,128,0.07)", border: "1px solid rgba(74,222,128,0.18)", borderRadius: 13, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 8, alignItems: "center" }}>
-          <span>✅</span>
-          <p style={{ color: "#4ade80", fontSize: 13, fontWeight: 600, margin: 0 }}>Produktinfo hämtad! Kontrollera uppgifterna nedan.</p>
-        </div>
-      )}
-
-      {/* Fallback banner */}
-      {state === S.FALLBACK && (
-        <div style={{ background: "rgba(251,191,36,0.07)", border: "1px solid rgba(251,191,36,0.18)", borderRadius: 13, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 8, alignItems: "flex-start" }}>
-          <span style={{ fontSize: 15, marginTop: 1 }}>⚠️</span>
-          <div>
-            <p style={{ color: "#fbbf24", fontSize: 13, fontWeight: 600, margin: "0 0 2px" }}>Automatisk hämtning misslyckades</p>
-            <p style={{ color: "#7a6020", fontSize: 12, margin: 0 }}>{notice} Fyll i uppgifterna nedan.</p>
-          </div>
-        </div>
-      )}
-
-      {/* Manual form */}
-      {showManual && (
-        <div style={{ animation: "fadeUp 0.25s ease" }}>
-          <style>{`@keyframes fadeUp { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }`}</style>
-          {product.image && (
-            <div style={{ height: 150, background: "#1a1a2e", borderRadius: 14, overflow: "hidden", marginBottom: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <img src={product.image} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} onError={(e) => { e.target.parentElement.style.display = "none"; }}/>
-            </div>
-          )}
-          <FormField label="Produktnamn *"          value={product.title} onChange={(v) => setProduct((p) => ({ ...p, title: v }))} placeholder="t.ex. Ultraboost 22" />
-          <FormField label="Märke / Butik"          value={product.brand} onChange={(v) => setProduct((p) => ({ ...p, brand: v }))} placeholder="t.ex. Adidas" />
-          <FormField label="Pris (SEK) *"           value={product.price} onChange={(v) => setProduct((p) => ({ ...p, price: v }))} placeholder="t.ex. 1799" type="number" />
-          <FormField label="Bildens URL (valfritt)"  value={product.image} onChange={(v) => setProduct((p) => ({ ...p, image: v }))} placeholder="https://..." />
-        </div>
-      )}
-
-      {/* Idle hint */}
-      {state === S.IDLE && (
-        <div style={{ textAlign: "center", padding: "18px 0" }}>
-          <p style={{ color: "#3a3a55", fontSize: 13, margin: "0 0 4px" }}>Klistra in en produktlänk och tryck Hämta,</p>
-          <p style={{ color: "#3a3a55", fontSize: 13, margin: 0 }}>
-            eller{" "}
-            <button onClick={() => { setState(S.FALLBACK); setShowManual(true); }} style={{ background: "none", border: "none", color: "#6366f1", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0 }}>
-              fyll i manuellt
-            </button>.
-          </p>
-        </div>
-      )}
-
-      <div style={{ flex: 1, minHeight: 16 }}/>
-
-      {/* ZAVE button */}
-      <button
-        onClick={handleSave}
-        disabled={!canSave}
-        style={{
-          width: "100%",
-          background: canSave ? "linear-gradient(135deg, #4f46e5, #7c3aed)" : "#141420",
-          border: "none", borderRadius: 20, padding: "18px",
-          fontFamily: "'Syne', sans-serif", fontSize: 20, fontWeight: 800,
-          color: canSave ? "#fff" : "#252535",
-          letterSpacing: 3, cursor: canSave ? "pointer" : "default",
-          boxShadow: canSave ? "0 8px 28px rgba(99,102,241,0.4)" : "none",
-          transition: "all 0.3s ease",
-        }}
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: "#0f0f1a" }}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+    >
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 16 }]}
+        keyboardShouldPersistTaps="handled"
       >
-        ZAVE
-      </button>
-    </div>
+        {/* Header */}
+        <View style={styles.headerRow}>
+          <TouchableOpacity onPress={onBack} style={styles.backBtn}>
+            <Text style={styles.backIcon}>‹</Text>
+          </TouchableOpacity>
+          <Text style={styles.heading}>Lägg till vara</Text>
+        </View>
+
+        {/* URL input */}
+        <Text style={styles.fieldLabel}>Produktlänk</Text>
+        <View style={styles.urlRow}>
+          <TextInput
+            value={url}
+            onChangeText={(v) => { setUrl(v); if (state !== S.IDLE) { setState(S.IDLE); setShowManual(false); } }}
+            placeholder="https://www.shop.se/produkt..."
+            placeholderTextColor="#333"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            style={styles.urlInput}
+          />
+          <TouchableOpacity
+            onPress={handleFetch}
+            disabled={!url.trim() || state === S.LOADING}
+            style={[styles.fetchBtn, (!url.trim() || state === S.LOADING) && styles.fetchBtnDisabled]}
+          >
+            <Text style={styles.fetchBtnText}>{state === S.LOADING ? "..." : "Hämta"}</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Loading */}
+        {state === S.LOADING && (
+          <View style={styles.loadingBox}>
+            <ActivityIndicator color="#6366f1" size="large" />
+            <Text style={styles.loadingText}>Analyserar länken via AI...</Text>
+          </View>
+        )}
+
+        {/* Success banner */}
+        {state === S.SUCCESS && (
+          <View style={styles.successBanner}>
+            <Text style={styles.successText}>✅  Produktinfo hämtad! Kontrollera uppgifterna nedan.</Text>
+          </View>
+        )}
+
+        {/* Fallback banner */}
+        {state === S.FALLBACK && (
+          <View style={styles.fallbackBanner}>
+            <Text style={styles.fallbackTitle}>⚠️  Automatisk hämtning misslyckades</Text>
+            <Text style={styles.fallbackText}>{notice} Fyll i uppgifterna nedan.</Text>
+          </View>
+        )}
+
+        {/* Manual form */}
+        {showManual && (
+          <View>
+            {!!product.image && (
+              <View style={styles.imagePreview}>
+                <Image source={{ uri: product.image }} style={styles.previewImage} />
+              </View>
+            )}
+            <FormField label="Produktnamn *"         value={product.title} onChange={(v) => setProduct((p) => ({ ...p, title: v }))} placeholder="t.ex. Ultraboost 22" />
+            <FormField label="Märke / Butik"          value={product.brand} onChange={(v) => setProduct((p) => ({ ...p, brand: v }))} placeholder="t.ex. Adidas" />
+            <FormField label="Pris (SEK) *"           value={product.price} onChange={(v) => setProduct((p) => ({ ...p, price: v }))} placeholder="t.ex. 1799" keyboardType="numeric" />
+            <FormField label="Bildens URL (valfritt)"  value={product.image} onChange={(v) => setProduct((p) => ({ ...p, image: v }))} placeholder="https://..." />
+          </View>
+        )}
+
+        {/* Idle hint */}
+        {state === S.IDLE && (
+          <View style={styles.idleHint}>
+            <Text style={styles.idleText}>Klistra in en produktlänk och tryck Hämta, eller{" "}
+              <Text style={styles.manualLink} onPress={() => { setState(S.FALLBACK); setShowManual(true); }}>
+                fyll i manuellt
+              </Text>.
+            </Text>
+          </View>
+        )}
+
+        {/* ZAVE button */}
+        <TouchableOpacity
+          onPress={handleSave}
+          disabled={!canSave}
+          style={[styles.saveBtn, !canSave && styles.saveBtnDisabled]}
+        >
+          <Text style={[styles.saveBtnText, !canSave && styles.saveBtnTextDisabled]}>ZAVE</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
+
+const styles = StyleSheet.create({
+  content: {
+    padding: 24,
+    paddingBottom: 48,
+  },
+  headerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 26,
+  },
+  backBtn: {
+    backgroundColor: "rgba(255,255,255,0.05)",
+    borderRadius: 12,
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backIcon: {
+    color: "#fff",
+    fontSize: 22,
+    lineHeight: 26,
+  },
+  heading: {
+    color: "#fff",
+    fontSize: 22,
+    fontWeight: "800",
+  },
+  fieldLabel: {
+    color: "#555",
+    fontSize: 11,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 1,
+    marginBottom: 8,
+  },
+  urlRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 18,
+  },
+  urlInput: {
+    flex: 1,
+    backgroundColor: "#16162a",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.08)",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    color: "#e0e0ff",
+    fontSize: 14,
+  },
+  fetchBtn: {
+    backgroundColor: "#6366f1",
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    justifyContent: "center",
+  },
+  fetchBtnDisabled: {
+    opacity: 0.4,
+  },
+  fetchBtnText: {
+    color: "#fff",
+    fontWeight: "700",
+    fontSize: 13,
+  },
+  loadingBox: {
+    alignItems: "center",
+    paddingVertical: 28,
+    gap: 12,
+  },
+  loadingText: {
+    color: "#555",
+    fontSize: 13,
+  },
+  successBanner: {
+    backgroundColor: "rgba(74,222,128,0.07)",
+    borderWidth: 1,
+    borderColor: "rgba(74,222,128,0.18)",
+    borderRadius: 13,
+    padding: 12,
+    marginBottom: 16,
+  },
+  successText: {
+    color: "#4ade80",
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  fallbackBanner: {
+    backgroundColor: "rgba(251,191,36,0.07)",
+    borderWidth: 1,
+    borderColor: "rgba(251,191,36,0.18)",
+    borderRadius: 13,
+    padding: 12,
+    marginBottom: 16,
+  },
+  fallbackTitle: {
+    color: "#fbbf24",
+    fontSize: 13,
+    fontWeight: "600",
+    marginBottom: 2,
+  },
+  fallbackText: {
+    color: "#7a6020",
+    fontSize: 12,
+  },
+  imagePreview: {
+    height: 150,
+    backgroundColor: "#1a1a2e",
+    borderRadius: 14,
+    overflow: "hidden",
+    marginBottom: 16,
+  },
+  previewImage: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  idleHint: {
+    alignItems: "center",
+    paddingVertical: 18,
+  },
+  idleText: {
+    color: "#3a3a55",
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  manualLink: {
+    color: "#6366f1",
+    fontWeight: "600",
+  },
+  saveBtn: {
+    backgroundColor: "#4f46e5",
+    borderRadius: 20,
+    paddingVertical: 18,
+    alignItems: "center",
+    marginTop: 24,
+    shadowColor: "#6366f1",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+  saveBtnDisabled: {
+    backgroundColor: "#141420",
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  saveBtnText: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "800",
+    letterSpacing: 3,
+  },
+  saveBtnTextDisabled: {
+    color: "#252535",
+  },
+});
